@@ -63,7 +63,7 @@ public class ProblemService {
         }
 
         List<ProblemResponse> content = results.getContent().stream()
-                .map(p -> toProblemResponse(p, companies))
+                .map(p -> toProblemResponse(p, companies, recency))
                 .toList();
 
         return new ProblemSearchResponse(content, page, size, results.getTotalElements(), results.getTotalPages());
@@ -87,7 +87,7 @@ public class ProblemService {
         );
 
         List<ProblemResponse> content = results.getContent().stream()
-                .map(p -> toProblemResponse(p, companies))
+                .map(p -> toProblemResponse(p, companies, recency))
                 .toList();
 
         return new ProblemSearchResponse(content, page, size, results.getTotalElements(), results.getTotalPages());
@@ -117,20 +117,29 @@ public class ProblemService {
                 .toList();
     }
 
-    private ProblemResponse toProblemResponse(Problem problem, List<String> companyFilter) {
+    private ProblemResponse toProblemResponse(Problem problem, List<String> companyFilter, String recencyFilter) {
         List<String> topicNames = problem.getTopics().stream()
                 .map(t -> t.getName())
                 .sorted()
                 .toList();
 
         List<CompanyProblem> cps;
+        String problemRecency = null;
         if (companyFilter != null && !companyFilter.isEmpty()) {
             cps = companyProblemRepository.findByProblemIdAndCompanyNameIn(problem.getId(), companyFilter);
         } else {
             cps = companyProblemRepository.findByProblemIdOrderByFrequencyDesc(problem.getId());
+            problemRecency = mostRecent(cps);
             if (cps.size() > 5) {
                 cps = cps.subList(0, 5);
             }
+        }
+
+        if (problemRecency == null) {
+            problemRecency = mostRecent(cps);
+        }
+        if (recencyFilter != null && !recencyFilter.isBlank()) {
+            problemRecency = recencyFilter;
         }
 
         List<ProblemCompanyDetail> companyDetails = cps.stream()
@@ -143,9 +152,22 @@ public class ProblemService {
                 problem.getDifficulty(),
                 problem.getAcceptanceRate(),
                 problem.getLink(),
+                problemRecency,
                 topicNames,
                 companyDetails
         );
+    }
+
+    private static final List<String> RECENCY_ORDER =
+            List.of("THIRTY_DAYS", "THREE_MONTHS", "SIX_MONTHS", "MORE_THAN_SIX_MONTHS", "ALL");
+
+    /** Most recent bucket any of the given rows was asked in, or null if none. */
+    private static String mostRecent(List<CompanyProblem> cps) {
+        return cps.stream()
+                .map(CompanyProblem::getRecency)
+                .filter(RECENCY_ORDER::contains)
+                .min(java.util.Comparator.comparingInt(RECENCY_ORDER::indexOf))
+                .orElse(null);
     }
 
     private Sort buildSort(String sortBy, String sortOrder) {

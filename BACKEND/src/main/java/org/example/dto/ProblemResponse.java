@@ -8,6 +8,7 @@ public record ProblemResponse(
         String difficulty,
         Double acceptanceRate,
         String link,
+        String recency,
         List<String> topics,
         List<ProblemCompanyDetail> companies
 ) {}
