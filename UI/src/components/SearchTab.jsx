@@ -9,11 +9,19 @@ const RECENCY_OPTIONS = [
   { value: 'MORE_THAN_SIX_MONTHS', label: '6mo+' },
 ]
 
+const RECENCY_LABELS = {
+  THIRTY_DAYS: 'Last 30 days',
+  THREE_MONTHS: 'Last 3 months',
+  SIX_MONTHS: 'Last 6 months',
+  MORE_THAN_SIX_MONTHS: '6+ months ago',
+  ALL: 'All time',
+}
+
 export default function SearchTab({ initialCompany, initialTopic }) {
   const [filters, setFilters] = useState({
     search: '', company: initialCompany ? [initialCompany] : [],
     difficulty: [], topic: initialTopic ? [initialTopic] : [],
-    recency: '', minFrequency: '', maxFrequency: '',
+    recency: '',
     sortBy: 'title', sortOrder: 'asc', page: 0, size: 20,
   })
   const [results, setResults] = useState(null)
@@ -34,8 +42,6 @@ export default function SearchTab({ initialCompany, initialTopic }) {
     setLoading(true)
     try {
       const params = { ...f }
-      if (!params.minFrequency) delete params.minFrequency
-      if (!params.maxFrequency) delete params.maxFrequency
       if (!params.recency) delete params.recency
       const data = await searchProblems(params)
       setResults(data)
@@ -45,8 +51,7 @@ export default function SearchTab({ initialCompany, initialTopic }) {
 
   const filterKey = JSON.stringify({
     s: filters.search, c: filters.company, d: filters.difficulty,
-    t: filters.topic, r: filters.recency, mn: filters.minFrequency,
-    mx: filters.maxFrequency, sb: filters.sortBy, so: filters.sortOrder,
+    t: filters.topic, r: filters.recency, sb: filters.sortBy, so: filters.sortOrder,
   })
 
   useEffect(() => {
@@ -73,7 +78,7 @@ export default function SearchTab({ initialCompany, initialTopic }) {
   const clearFilters = () => {
     const cleared = {
       search: '', company: [], difficulty: [], topic: [],
-      recency: '', minFrequency: '', maxFrequency: '',
+      recency: '',
       sortBy: 'title', sortOrder: 'asc', page: 0, size: 20,
     }
     setFilters(cleared)
@@ -243,17 +248,6 @@ export default function SearchTab({ initialCompany, initialTopic }) {
           </div>
         </div>
 
-        <div className="sidebar-section">
-          <div className="sidebar-label">Frequency</div>
-          <div className="freq-range">
-            <input className="freq-input" placeholder="0" value={filters.minFrequency}
-              onChange={e => setFilters(f => ({ ...f, minFrequency: e.target.value }))} />
-            <span style={{ color: 'var(--text-secondary)' }}>—</span>
-            <input className="freq-input" placeholder="100" value={filters.maxFrequency}
-              onChange={e => setFilters(f => ({ ...f, maxFrequency: e.target.value }))} />
-          </div>
-        </div>
-
         <button className="btn-reset" onClick={clearFilters}>Reset Filters</button>
       </div>
 
@@ -271,7 +265,7 @@ export default function SearchTab({ initialCompany, initialTopic }) {
                 <tr>
                   <th>Title</th>
                   <th style={{ width: 90 }}>Difficulty</th>
-                  <th className="sortable" style={{ width: 100 }} onClick={() => toggleSort('frequency')}>Freq {sortIndicator('frequency')}</th>
+                  <th style={{ width: 110 }}>Recency</th>
                   <th>Topics</th>
                   <th>Companies</th>
                 </tr>
@@ -281,20 +275,7 @@ export default function SearchTab({ initialCompany, initialTopic }) {
                   <tr key={p.id}>
                     <td><a href={p.link} target="_blank" rel="noopener noreferrer">{p.title}</a></td>
                     <td><span className={`difficulty-badge ${p.difficulty}`}>{p.difficulty}</span></td>
-                    <td>{(() => {
-                      const maxFreq = p.companies.length > 0
-                        ? Math.max(...p.companies.map(c => c.frequency || 0))
-                        : null
-                      if (maxFreq == null) return '—'
-                      return (
-                        <div className="freq-cell">
-                          <div className="freq-bar-inline">
-                            <div className="freq-bar-inline-fill" style={{ width: `${maxFreq}%` }} />
-                          </div>
-                          <span className="freq-value">{maxFreq.toFixed(1)}</span>
-                        </div>
-                      )
-                    })()}</td>
+                    <td>{RECENCY_LABELS[p.recency] || '—'}</td>
                     <td className="topic-text">{p.topics.slice(0, 3).join(', ')}{p.topics.length > 3 ? '...' : ''}</td>
                     <td>
                       {p.companies.slice(0, 2).map((c, i) => (
