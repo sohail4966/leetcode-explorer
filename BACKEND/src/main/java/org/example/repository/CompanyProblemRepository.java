@@ -53,4 +53,13 @@ public interface CompanyProblemRepository extends JpaRepository<CompanyProblem, 
             ORDER BY cp.frequency DESC
             """)
     List<CompanyProblem> findByProblemIdOrderByFrequencyDesc(Long problemId);
+
+    @Query("""
+            SELECT DISTINCT cp.problem.id, cp.company.name
+            FROM CompanyProblem cp
+            WHERE cp.problem.id IN :problemIds
+            AND (:recency IS NULL OR cp.recency = :recency)
+            ORDER BY cp.company.name
+            """)
+    List<Object[]> findDistinctCompanyNamesByProblemIds(List<Long> problemIds, String recency);
 }

@@ -34,6 +34,12 @@ export async function findOverlap(params) {
   return fetchJson(`${BASE_URL}/problems/overlap?${qs}`);
 }
 
+export async function getCompaniesForProblem(query, recency) {
+  const qs = new URLSearchParams({ query });
+  if (recency) qs.set('recency', recency);
+  return fetchJson(`${BASE_URL}/problems/companies?${qs}`);
+}
+
 export async function getCompanies(search) {
   const qs = search ? `?search=${encodeURIComponent(search)}` : '';
   return fetchJson(`${BASE_URL}/companies${qs}`);

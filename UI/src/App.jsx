@@ -5,12 +5,14 @@ import SearchTab from './components/SearchTab'
 import CompareTab from './components/CompareTab'
 import CompaniesTab from './components/CompaniesTab'
 import TopicsTab from './components/TopicsTab'
+import LookupTab from './components/LookupTab'
 
 const TABS = [
   { id: 'search', label: 'Search', icon: '🔍' },
   { id: 'compare', label: 'Compare', icon: '🔄' },
   { id: 'companies', label: 'Companies', icon: '🏢' },
   { id: 'topics', label: 'Topics', icon: '🏷️' },
+  { id: 'lookup', label: 'Lookup', icon: '🎯' },
 ]
 
 export default function App() {
@@ -67,6 +69,7 @@ export default function App() {
       {activeTab === 'search' && <SearchTab initialCompany={searchCompany} initialTopic={searchTopic} />}
       {activeTab === 'compare' && <CompareTab />}
       {activeTab === 'companies' && <CompaniesTab onViewProblems={(name) => { setSearchCompany(name); setActiveTab('search') }} />}
+      {activeTab === 'lookup' && <LookupTab />}
       {activeTab === 'topics' && <TopicsTab onViewTopic={(name) => { setSearchTopic(name); setActiveTab('search') }} />}
     </div>
   )

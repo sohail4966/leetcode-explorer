@@ -12,7 +12,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional(readOnly = true)
@@ -88,6 +91,30 @@ public class ProblemService {
                 .toList();
 
         return new ProblemSearchResponse(content, page, size, results.getTotalElements(), results.getTotalPages());
+    }
+
+    public List<ProblemCompaniesResponse> findCompaniesByProblemTitle(String query, String recency) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        String recencyParam = recency == null || recency.isBlank() ? null : recency;
+
+        List<Problem> problems = problemRepository
+                .findByTitleContainingIgnoreCaseOrderByTitleAsc(query.trim(), PageRequest.of(0, 10));
+        if (problems.isEmpty()) {
+            return List.of();
+        }
+
+        Map<Long, List<String>> companiesByProblem = new LinkedHashMap<>();
+        for (Object[] row : companyProblemRepository.findDistinctCompanyNamesByProblemIds(
+                problems.stream().map(Problem::getId).toList(), recencyParam)) {
+            companiesByProblem.computeIfAbsent((Long) row[0], k -> new ArrayList<>()).add((String) row[1]);
+        }
+
+        return problems.stream()
+                .map(p -> new ProblemCompaniesResponse(p.getId(), p.getTitle(), p.getDifficulty(), p.getLink(),
+                        companiesByProblem.getOrDefault(p.getId(), List.of())))
+                .toList();
     }
 
     private ProblemResponse toProblemResponse(Problem problem, List<String> companyFilter) {
