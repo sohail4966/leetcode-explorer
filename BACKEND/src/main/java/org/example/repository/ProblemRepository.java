@@ -15,7 +15,17 @@ public interface ProblemRepository extends JpaRepository<Problem, Long> {
 
     Optional<Problem> findByLink(String link);
 
-    List<Problem> findByTitleContainingIgnoreCaseOrderByTitleAsc(String title, Pageable pageable);
+    @Query("""
+            SELECT p FROM Problem p
+            WHERE LOWER(p.title) LIKE LOWER(CONCAT('%', CAST(:title AS string), '%'))
+            AND EXISTS (
+                SELECT 1 FROM CompanyProblem cp
+                WHERE cp.problem = p
+                AND (:recency IS NULL OR cp.recency = :recency)
+            )
+            ORDER BY p.title ASC
+            """)
+    List<Problem> findAskedByTitle(String title, String recency, Pageable pageable);
 
     @Query("""
             SELECT DISTINCT p FROM Problem p

@@ -100,7 +100,7 @@ public class ProblemService {
         String recencyParam = recency == null || recency.isBlank() ? null : recency;
 
         List<Problem> problems = problemRepository
-                .findByTitleContainingIgnoreCaseOrderByTitleAsc(query.trim(), PageRequest.of(0, 10));
+                .findAskedByTitle(query.trim(), recencyParam, PageRequest.of(0, 10));
         if (problems.isEmpty()) {
             return List.of();
         }
